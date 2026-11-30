@@ -26,6 +26,17 @@ struct wav_header {
   uint32_t dataChunkSize;
 };
 
+int16_t* convert24_to_16(uint8_t* data, size_t size) {
+    int16_t *formatedData = malloc(size / 3 * sizeof(int16_t));
+    int outIndex = 0;
+    for(int i = 0; i < size; i += 3) {
+        formatedData[outIndex] = (data[i + 2] << 8) | data[i + 1];
+        outIndex++;
+    }
+
+    return formatedData;
+}
+
 int main(void) {
     if (!SDL_Init(SDL_INIT_AUDIO)) {
         printf("SDL initialization failed");
@@ -33,22 +44,34 @@ int main(void) {
     }
 
     struct wav_header header = {0};
-    FILE *file = fopen("file.wav", "rb");
+    FILE *file = fopen("arguing.wav", "rb");
 
     if (fread(&header, sizeof(struct wav_header), 1, file) != 1) {
         printf("Failed to read the file");
         return 1;
     }
 
-    printf("%.4s|%i|%.4s|%.4s|%i|%04x|%i|%i|%i|%i|%i|%.4s|%i\n", header.riff,
-            header.fileSize, header.fileType, header.ftmChunkId, header.ftmSize,
+    printf("riff %.4s\n \
+        size: %i\n \
+        type: %.4s\n \
+        ftmid: %.4s\n \
+        ftmsize: %i\n \
+        formatTag: %04x\n \
+        channels: %i\n \
+        samplesPerSec: %i\n \
+        avgBytesPerSec: %i\n \
+        blockAlign: %i\n \
+        bitsPerSample: %i\n \
+        dataChunkId: %.4s\n \
+        dataSize: %i\n",
+            header.riff, header.fileSize, header.fileType, header.ftmChunkId, header.ftmSize,
             header.formatTag, header.channels, header.samplesPerSec,
             header.avgBytesPerSec, header.blockAlign, header.bitsPerSample, header.dataChunkId, header.dataChunkSize);
 
     SDL_AudioSpec spec = {
         .format = SDL_AUDIO_S16LE,
         .channels = header.channels,
-        .freq = 48000
+        .freq = header.samplesPerSec
     };
 
     SDL_AudioStream *stream = SDL_OpenAudioDeviceStream(
@@ -65,12 +88,12 @@ int main(void) {
     uint8_t *data = malloc(header.dataChunkSize);
     fread(data, 1, header.dataChunkSize, file);
 
-    // Scale down to 16bit sample
-    int16_t *formatedData = malloc(header.dataChunkSize / 3 * sizeof(int16_t));
-    int outIndex = 0;
-    for(int i = 0; i < header.dataChunkSize; i += 3) {
-        formatedData[outIndex] = (data[i + 2] << 8) | data[i + 1];
-        outIndex++;
+    int16_t* formatedData = NULL;
+    if (header.bitsPerSample == 24) {
+        // Scale down to 16bit sample
+        formatedData = convert24_to_16(data, header.dataChunkSize);
+    } else {
+        formatedData = (int16_t*) data;
     }
 
     SDL_PutAudioStreamData(stream, formatedData, header.dataChunkSize);
