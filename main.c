@@ -1,7 +1,6 @@
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_audio.h>
 #include <SDL3/SDL_init.h>
-#include <SDL3/SDL_oldnames.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -37,14 +36,16 @@ int16_t *convert24_to_16(uint8_t *data, size_t size) {
     return formatedData;
 }
 
-int main(void) {
+int main(int argc, char** argv) {
     if (!SDL_Init(SDL_INIT_AUDIO)) {
         printf("SDL initialization failed");
         return 1;
     }
 
     struct wav_header header = {0};
-    FILE *file = fopen("arguing.wav", "rb");
+    char filePath[100] = {0};
+    realpath(argv[1], filePath);
+    FILE *file = fopen(filePath, "rb");
 
     if (fread(&header, sizeof(struct wav_header), 1, file) != 1) {
         printf("Failed to read the file");
