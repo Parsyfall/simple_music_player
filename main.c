@@ -36,7 +36,7 @@ int16_t *convert24_to_16(uint8_t *data, size_t size) {
     return formatedData;
 }
 
-int main(int argc, char** argv) {
+int main(int argc, char **argv) {
     if (!SDL_Init(SDL_INIT_AUDIO)) {
         printf("SDL initialization failed");
         return 1;
@@ -70,7 +70,12 @@ int main(int argc, char** argv) {
            header.samplesPerSec, header.avgBytesPerSec, header.blockAlign,
            header.bitsPerSample, header.dataChunkId, header.dataChunkSize);
 
-    SDL_AudioSpec spec = {.format = SDL_AUDIO_S16LE,
+    int format = SDL_AUDIO_S16LE;
+    if (header.bitsPerSample == 8) {
+        format = SDL_AUDIO_U8;
+    }
+    
+    SDL_AudioSpec spec = {.format = format,
                           .channels = header.channels,
                           .freq = header.samplesPerSec};
 
