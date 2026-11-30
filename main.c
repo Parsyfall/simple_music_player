@@ -1,35 +1,35 @@
+#include <SDL3/SDL.h>
 #include <SDL3/SDL_audio.h>
 #include <SDL3/SDL_init.h>
 #include <SDL3/SDL_oldnames.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <SDL3/SDL.h>
 
 struct wav_header {
-  char riff[4]; // RIFF
-  uint32_t fileSize;
-  char fileType[4];   // WAVE
-  char ftmChunkId[4]; // "ftm "
-  uint32_t ftmSize;
-  uint16_t formatTag;
-  uint16_t channels;
-  uint32_t samplesPerSec;
-  uint32_t avgBytesPerSec;
-  uint16_t blockAlign;
-  uint16_t bitsPerSample;
-  // uint16_t bSize; // Size of the extension (0 or 22)
-  // uint16_t validBitsPerSample;
-  // uint32_t channelMask; // Speaker position mask
-  // char subFormat[16];
-  char dataChunkId[4];
-  uint32_t dataChunkSize;
+    char riff[4]; // RIFF
+    uint32_t fileSize;
+    char fileType[4];   // WAVE
+    char ftmChunkId[4]; // "ftm "
+    uint32_t ftmSize;
+    uint16_t formatTag;
+    uint16_t channels;
+    uint32_t samplesPerSec;
+    uint32_t avgBytesPerSec;
+    uint16_t blockAlign;
+    uint16_t bitsPerSample;
+    // uint16_t bSize; // Size of the extension (0 or 22)
+    // uint16_t validBitsPerSample;
+    // uint32_t channelMask; // Speaker position mask
+    // char subFormat[16];
+    char dataChunkId[4];
+    uint32_t dataChunkSize;
 };
 
-int16_t* convert24_to_16(uint8_t* data, size_t size) {
+int16_t *convert24_to_16(uint8_t *data, size_t size) {
     int16_t *formatedData = malloc(size / 3 * sizeof(int16_t));
     int outIndex = 0;
-    for(int i = 0; i < size; i += 3) {
+    for (int i = 0; i < size; i += 3) {
         formatedData[outIndex] = (data[i + 2] << 8) | data[i + 1];
         outIndex++;
     }
@@ -64,22 +64,17 @@ int main(void) {
         bitsPerSample: %i\n \
         dataChunkId: %.4s\n \
         dataSize: %i\n",
-            header.riff, header.fileSize, header.fileType, header.ftmChunkId, header.ftmSize,
-            header.formatTag, header.channels, header.samplesPerSec,
-            header.avgBytesPerSec, header.blockAlign, header.bitsPerSample, header.dataChunkId, header.dataChunkSize);
+           header.riff, header.fileSize, header.fileType, header.ftmChunkId,
+           header.ftmSize, header.formatTag, header.channels,
+           header.samplesPerSec, header.avgBytesPerSec, header.blockAlign,
+           header.bitsPerSample, header.dataChunkId, header.dataChunkSize);
 
-    SDL_AudioSpec spec = {
-        .format = SDL_AUDIO_S16LE,
-        .channels = header.channels,
-        .freq = header.samplesPerSec
-    };
+    SDL_AudioSpec spec = {.format = SDL_AUDIO_S16LE,
+                          .channels = header.channels,
+                          .freq = header.samplesPerSec};
 
     SDL_AudioStream *stream = SDL_OpenAudioDeviceStream(
-        SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK,
-        &spec,
-        NULL,
-        NULL
-    );
+        SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, NULL, NULL);
 
     if (!stream) {
         printf("Failed to open an audio device");
@@ -88,12 +83,12 @@ int main(void) {
     uint8_t *data = malloc(header.dataChunkSize);
     fread(data, 1, header.dataChunkSize, file);
 
-    int16_t* formatedData = NULL;
+    int16_t *formatedData = NULL;
     if (header.bitsPerSample == 24) {
         // Scale down to 16bit sample
         formatedData = convert24_to_16(data, header.dataChunkSize);
     } else {
-        formatedData = (int16_t*) data;
+        formatedData = (int16_t *)data;
     }
 
     SDL_PutAudioStreamData(stream, formatedData, header.dataChunkSize);
@@ -103,6 +98,6 @@ int main(void) {
     while (SDL_GetAudioStreamAvailable(stream) > 0) {
         SDL_Delay(100);
     }
-    
+
     return 0;
 }
